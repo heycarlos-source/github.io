@@ -1,0 +1,254 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bay Area Home Payment Calculator</title>
+
+<style>
+body{
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto;
+background:#f2f5f9;
+margin:0;
+color:#1b1b1b;
+}
+
+.container{max-width:560px;margin:auto;padding:16px;}
+
+.card{
+background:white;
+border-radius:18px;
+padding:18px;
+margin-bottom:16px;
+box-shadow:0 8px 24px rgba(0,0,0,.08);
+}
+
+h1{text-align:center;margin:10px 0 14px 0;}
+
+label{font-weight:600;font-size:14px;}
+
+/* slightly narrower inputs */
+input[type=number], input[type=text], select{
+width:94%;
+display:block;
+margin:6px auto 12px auto;
+padding:12px;
+border-radius:12px;
+border:1px solid #ddd;
+font-size:16px;
+}
+
+/* inset sliders to match */
+input[type=range]{
+width:94%;
+display:block;
+margin:0 auto 14px auto;
+}
+
+.payment{
+font-size:40px;
+font-weight:800;
+color:#0a7f4f;
+text-align:center;
+}
+
+.sub{color:#666;font-size:13px;margin-top:4px;}
+.breakdownItem{display:flex;justify-content:space-between;margin:4px 0;}
+.sectionTitle{font-weight:700;margin-bottom:8px;}
+
+.button{
+width:94%;
+display:block;
+margin:auto;
+padding:16px;
+border-radius:14px;
+border:none;
+background:#2d5cff;
+color:white;
+font-size:18px;
+font-weight:700;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Bay Area Mortgage Calculator</h1>
+
+<div class="card">
+
+<label>Purchase Price</label>
+<input type="number" id="priceBox" value="1200000">
+<input type="range" id="price" min="300000" max="5000000" step="25000" value="1200000">
+
+<label>Down Payment %</label>
+<input type="number" id="downBox" value="20">
+<input type="range" id="down" min="3" max="50" step="1" value="20">
+
+<label>Interest Rate %</label>
+<input type="number" step="0.125" id="rateBox" value="6.5">
+<input type="range" id="rate" min="4" max="9" step="0.125" value="6.5">
+
+<label>Property Tax Estimate</label>
+<select id="taxCounty">
+<option value="1.25">San Mateo (~1.25%)</option>
+<option value="1.30">Santa Clara (~1.30%)</option>
+<option value="1.35">Alameda (~1.35%)</option>
+<option value="1.33">Contra Costa (~1.33%)</option>
+<option value="1.27">Marin (~1.27%)</option>
+<option value="1.20">San Francisco (~1.20%)</option>
+<option value="custom">Custom</option>
+</select>
+
+<input type="number" step="0.01" id="taxRate" value="1.25">
+
+<label>Home Insurance Estimate</label>
+<select id="insuranceArea">
+<option value="110">Condo / Townhouse HO6 walls in policy ~$110</option>
+<option value="160">Dense urban ~$160</option>
+<option value="190">Peninsula ~$190</option>
+<option value="210">Santa Clara Valley ~$210</option>
+<option value="260">East Bay flatlands ~$260</option>
+<option value="320">Coastal exposure ~$320</option>
+<option value="380">Contra Costa interior ~$380</option>
+<option value="480">Hills ~$480</option>
+<option value="650">High fire risk canyon ~$650</option>
+<option value="custom">Custom</option>
+</select>
+
+<input type="number" id="insuranceManual" value="190">
+
+<label>HOA dues</label>
+<input type="number" id="hoa" value="0">
+
+<label>Property Address</label>
+<input type="text" id="address" placeholder="123 Main St, San Mateo">
+
+</div>
+
+<div class="card">
+<div class="payment" id="payment">$0</div>
+<div class="sub">Estimated Monthly Payment</div>
+<div class="sub" id="breakdown"></div>
+</div>
+
+<div class="card">
+<div class="sectionTitle">Cash Needed To Close</div>
+<div id="cashDetails"></div>
+<div class="breakdownItem" style="font-weight:700;border-top:1px solid #ddd;padding-top:6px;">
+<span>Total Cash Needed</span>
+<span id="cashTotal">$0</span>
+</div>
+</div>
+
+<div class="card">
+<div class="sectionTitle">Qualification</div>
+<div id="income"></div>
+</div>
+
+<div class="card">
+<div class="sectionTitle">Work With Me</div>
+<button class="button" onclick="sendText()">Send Carlos This House</button>
+<div class="sub">I will review this property and payment with you</div>
+</div>
+
+</div>
+
+<script>
+
+function format(n){
+return n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+}
+
+function mortgagePayment(loan,rate,months){
+let r=rate/12;
+return loan*(r*Math.pow(1+r,months))/(Math.pow(1+r,months)-1);
+}
+
+function sync(slider,box){
+slider.addEventListener("input",()=>{box.value=slider.value;calc();});
+box.addEventListener("input",()=>{slider.value=box.value;calc();});
+}
+
+sync(price,priceBox);
+sync(down,downBox);
+sync(rate,rateBox);
+
+taxCounty.addEventListener("change",function(){
+if(this.value!=="custom"){taxRate.value=this.value;calc();}
+});
+
+insuranceArea.addEventListener("change",function(){
+if(this.value!=="custom"){insuranceManual.value=this.value;calc();}
+});
+
+function calc(){
+
+let purchase=parseFloat(priceBox.value)||0;
+let downPct=(parseFloat(downBox.value)||0)/100;
+let rateVal=(parseFloat(rateBox.value)||0)/100;
+
+let downAmt=purchase*downPct;
+let loan=purchase-downAmt;
+
+let mortgage=mortgagePayment(loan,rateVal,360);
+
+let taxPercent=(parseFloat(taxRate.value)||0)/100;
+let taxes=purchase*taxPercent/12;
+
+let ins=parseFloat(insuranceManual.value)||0;
+let hoaVal=parseFloat(hoa.value)||0;
+
+let pmi=0;
+if(downPct<0.20){pmi=(loan*0.007)/12;}
+
+let total=mortgage+taxes+ins+hoaVal+pmi;
+let incomeNeeded=(total/.45)*12;
+
+/* cash breakdown */
+let lenderFees=loan*0.0075;
+let titleEscrow=purchase*0.003;
+let prepaidTaxes=taxes*3;
+let prepaidInsurance=ins*12;
+let impound=taxes*2+ins*2;
+let totalCash=downAmt+lenderFees+titleEscrow+prepaidTaxes+prepaidInsurance+impound;
+
+payment.innerText=format(total);
+breakdown.innerText="Mortgage "+format(mortgage)+" | Taxes "+format(taxes)+" | Insurance "+format(ins)+" | HOA "+format(hoaVal)+" | PMI "+format(pmi);
+income.innerText="Income Needed: "+format(incomeNeeded)+"/yr";
+
+cashDetails.innerHTML=
+`<div class="breakdownItem"><span>Down Payment</span><span>${format(downAmt)}</span></div>
+<div class="breakdownItem"><span>Lender Fees</span><span>${format(lenderFees)}</span></div>
+<div class="breakdownItem"><span>Title & Escrow</span><span>${format(titleEscrow)}</span></div>
+<div class="breakdownItem"><span>Prepaid Property Taxes</span><span>${format(prepaidTaxes)}</span></div>
+<div class="breakdownItem"><span>Prepaid Insurance (1 yr)</span><span>${format(prepaidInsurance)}</span></div>
+<div class="breakdownItem"><span>Initial Escrow Reserve</span><span>${format(impound)}</span></div>`;
+
+cashTotal.innerText=format(totalCash);
+}
+
+calc();
+
+function sendText(){
+let purchase=priceBox.value;
+let downPct=downBox.value;
+let total=payment.innerText;
+let incomeText=income.innerText;
+let address=document.getElementById("address").value || "a home I'm considering";
+
+let message="Hi! I am looking at "+address+
+"%0APrice: "+purchase+
+"%0ADown: "+downPct+"%"+
+"%0AEstimated Payment: "+total+
+"%0A"+incomeText;
+
+let phone="14155551234";
+window.location.href="sms:"+phone+"?&body="+message;
+}
+
+</script>
+</body>
+</html>
+```
